@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>تحدي الأذكياء | الإصدار الاحترافي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #d4af37; --bg: #050505; }
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+        body { margin: 0; background: var(--bg); color: white; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+        
+        #app { width: 95%; max-width: 500px; height: 95vh; border: 2px solid var(--gold); border-radius: 35px; background: rgba(255,255,255,0.02); backdrop-filter: blur(20px); display: flex; flex-direction: column; padding: 25px; position: relative; box-shadow: 0 0 40px rgba(212, 175, 55, 0.2); }
+        
+        .title { font-size: 2rem; color: var(--gold); text-align: center; text-shadow: 0 0 15px var(--gold); margin-bottom: 20px; font-weight: 900; }
+        .img-box { width: 100%; height: 180px; border-radius: 20px; border: 1px solid var(--gold); margin-bottom: 15px; overflow: hidden; background: #000; }
+        .img-box img { width: 100%; height: 100%; object-fit: cover; }
+
+        .btn-opt { background: rgba(255,255,255,0.05); border: 1px solid rgba(212, 175, 55, 0.3); color: white; padding: 15px; border-radius: 15px; cursor: pointer; text-align: right; margin-bottom: 10px; transition: 0.2s; font-weight: bold; }
+        .correct { background: #00ff88 !important; color: #000 !important; border-color: #fff !important; }
+        .wrong { background: #ff3366 !important; color: #fff !important; border-color: #fff !important; }
+
+        /* شاشة الشهادة */
+        #cert { background: #fff; color: #000; padding: 30px; border: 10px double var(--gold); border-radius: 5px; text-align: center; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .footer { position: absolute; bottom: 10px; width: 100%; text-align: center; font-size: 0.7rem; color: var(--gold); left: 0; opacity: 0.6; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="s-intro" class="screen">
+        <h1 class="title">تحدي الأذكياء</h1>
+        <p style="text-align:center;">مرحباً بك في اختبار النخبة</p>
+        <input type="text" id="p-name" placeholder="اكتب اسمك هنا..." style="width: 100%; padding: 15px; border-radius: 15px; border: 2px solid var(--gold); background: #000; color: #fff; text-align: center; font-size: 1.2rem; outline: none;">
+        <button onclick="start()" style="width: 100%; margin-top: 20px; padding: 15px; background: var(--gold); border: none; border-radius: 50px; cursor: pointer; font-weight: 900; font-size: 1.3rem;">انطلاق ⚡</button>
+    </div>
+
+    <div id="s-game" class="screen hidden">
+        <div style="display: flex; justify-content: space-between; color: var(--gold); font-weight: bold; margin-bottom: 10px;">
+            <div id="timer">الوقت: 15</div>
+            <div id="score">النقاط: 0</div>
+        </div>
+        <div class="img-box"><img id="q-img" src=""></div>
+        <div id="q-text" style="font-size: 1.3rem; text-align: center; margin-bottom: 15px; font-weight: 700;"></div>
+        <div id="options" style="display: flex; flex-direction: column;"></div>
+    </div>
+
+    <div id="s-res" class="screen hidden">
+        <div id="cert">
+            <h2 style="margin:0; color: #8b6d11;">شهادة إنجاز</h2>
+            <p>نشهد أن البطل/ة:</p>
+            <h1 id="res-name" style="border-bottom: 2px solid #333; display: inline-block; min-width: 200px;">-</h1>
+            <p>قد اجتاز "تحدي الأذكياء" بلقب:</p>
+            <h2 id="res-rank" style="color: #1b4332;">-</h2>
+            <div style="display: flex; justify-content: space-around; margin-top: 20px; font-weight: bold;">
+                <div>الدرجة: <span id="res-score">0</span></div>
+                <div>التاريخ: <span id="res-date"></span></div>
+            </div>
+        </div>
+        <button onclick="location.reload()" style="width: 100%; margin-top: 20px; padding: 12px; background: #333; color: white; border: none; border-radius: 10px; cursor: pointer;">إعادة التحدي 🔄</button>
+    </div>
+
+    <div class="footer">جميع الحقوق محفوظة © للمبرمج زياد عماد - 2026</div>
+</div>
+
+<script>
+    const questions = [
+        { q: "ما هو العلم الذي يدرس طبقات الأرض؟", o: ["الفلك", "الجيولوجيا", "الكيمياء", "الفيزياء"], a: 1, i: "1.jpg" },
+        { q: "من هو مخترع المصباح الكهربائي؟", o: ["نيوتن", "أديسون", "أينشتاين", "تسلا"], a: 1, i: "2.jpg" },
+        { q: "ما هي عاصمة مصر؟", o: ["الإسكندرية", "القاهرة", "الجيزة", "أسوان"], a: 1, i: "3.jpg" },
+        { q: "أطول نهر في العالم؟", o: ["الأمازون", "النيل", "الفرات", "الكونغو"], a: 1, i: "4.jpg" }
+    ];
+
+    let cur = 0, score = 0, pName = "", timer, timeLeft = 15, canClick = true;
+
+    function talk(txt) {
+        window.speechSynthesis.cancel();
+        const m = new SpeechSynthesisUtterance(txt);
+        m.lang = 'ar-SA'; m.rate = 1.2; // سرعة أعلى للاختصار
+        window.speechSynthesis.speak(m);
+    }
+
+    function start() {
+        pName = document.getElementById('p-name').value.trim();
+        if(!pName) { alert("اكتب اسمك الأول يا بطل!"); return; }
+        document.getElementById('s-intro').classList.add('hidden');
+        document.getElementById('s-game').classList.remove('hidden');
+        load();
+    }
+
+    function load() {
+        if(cur >= questions.length) { finish(); return; }
+        canClick = true; timeLeft = 15;
+        const q = questions[cur];
+        document.getElementById('q-text').innerText = q.q;
+        document.getElementById('q-img').src = q.i;
+        
+        const box = document.getElementById('options');
+        box.innerHTML = '';
+        q.o.forEach((opt, idx) => {
+            const btn = document.createElement('div');
+            btn.className = 'btn-opt';
+            btn.innerText = opt;
+            btn.onclick = () => check(idx, btn);
+            box.appendChild(btn);
+        });
+
+        talk(q.q);
+        clearInterval(timer);
+        timer = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = "الوقت: " + timeLeft;
+            if(timeLeft <= 0) { clearInterval(timer); cur++; load(); }
+        }, 1000);
+    }
+
+    function check(idx, btn) {
+        if(!canClick) return;
+        canClick = false;
+        clearInterval(timer);
+        const correctIdx = questions[cur].a;
+        const btns = document.querySelectorAll('.btn-opt');
+
+        if(idx === correctIdx) {
+            btn.classList.add('correct');
+            score += 25;
+            talk("صح");
+        } else {
+            btn.classList.add('wrong');
+            btns[correctIdx].classList.add('correct'); // إظهار الصح
+            talk("خطأ. الصح " + questions[cur].o[correctIdx]);
+        }
+        
+        document.getElementById('score').innerText = "النقاط: " + score;
+        setTimeout(() => { cur++; load(); }, 2000);
+    }
+
+    function finish() {
+        document.getElementById('s-game').classList.add('hidden');
+        document.getElementById('s-res').classList.remove('hidden');
+        document.getElementById('res-name').innerText = pName;
+        document.getElementById('res-score').innerText = score + "/100";
+        document.getElementById('res-date').innerText = new Date().toLocaleDateString('ar-EG');
+        
+        let rank = score >= 100 ? "أسطورة الأذكياء 🏆" : score >= 75 ? "محترف متميز 🥈" : "بطل مثابر 👍";
+        document.getElementById('res-rank').innerText = rank;
+        talk("انتهى التحدي يا " + pName + ". لقبك هو " + rank);
+    }
+</script>
+</body>
+</html>
